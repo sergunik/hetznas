@@ -1,0 +1,24 @@
+services:
+  deployer:
+    image: python:3.11-slim
+    container_name: cloud-nas-deployer-dev
+    working_dir: /app
+    volumes:
+      - .:/app
+      - ~/.ssh:/root/.ssh:ro
+      - python-packages:/usr/local/lib/python3.11/site-packages
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - TERM=xterm-256color
+    command: >
+      bash -c "
+        apt-get update -qq &&
+        apt-get install -y -qq openssh-client rsync curl jq >/dev/null 2>&1 &&
+        exec tail -f /dev/null
+      "
+    stdin_open: true
+    tty: true
+
+volumes:
+  python-packages:

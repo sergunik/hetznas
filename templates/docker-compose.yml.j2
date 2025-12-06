@@ -1,0 +1,148 @@
+services:
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/storage/config/portainer:/data
+    networks:
+      - nas_network
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    volumes:
+      - /mnt/storage/config/jellyfin:/config
+      - /mnt/storage/media:/media
+    environment:
+      - JELLYFIN_PublishedServerUrl=http://{{ domain }}
+    networks:
+      - nas_network
+
+  radarr:
+    image: linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    ports:
+      - "7878:7878"
+    volumes:
+      - /mnt/storage/config/radarr:/config
+      - /mnt/storage/media:/media
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+    networks:
+      - nas_network
+
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    restart: unless-stopped
+    ports:
+      - "5055:5055"
+    volumes:
+      - /mnt/storage/config/jellyseerr:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - JELLYSEERR_PROXY_DOMAIN={{ domain }}
+      - JELLYSEERR_PROXY_PORT=5055
+      - JELLYSEERR_PROXY_PROTOCOL=http
+      - JELLYSEERR_PROXY_PATH=/
+      - JELLYSEERR_PROXY_ENABLED=true
+    networks:
+      - nas_network
+
+  prowlarr:
+    image: linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    ports:
+      - "9696:9696"
+    volumes:
+      - /mnt/storage/config/prowlarr:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - PROWLARR_PROXY_DOMAIN={{ domain }}
+      - PROWLARR_PROXY_PORT=9696
+      - PROWLARR_PROXY_PROTOCOL=http
+      - PROWLARR_PROXY_PATH=/
+      - PROWLARR_PROXY_ENABLED=true
+    networks:
+      - nas_network
+
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - /mnt/storage/config/qbittorrent:/config
+      - /mnt/storage/media:/media
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - QBITTORRENT_PROXY_DOMAIN={{ domain }}
+      - QBITTORRENT_PROXY_PORT=8080
+      - QBITTORRENT_PROXY_PROTOCOL=http
+      - QBITTORRENT_PROXY_PATH=/
+      - QBITTORRENT_PROXY_ENABLED=true
+    networks:
+      - nas_network
+
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:release
+    container_name: immich_server
+    restart: unless-stopped
+    ports:
+      - "2283:3001"
+    volumes:
+      - /mnt/storage/photos:/usr/src/app/upload
+      - /mnt/storage/config/immich:/config
+    environment:
+      - DB_HOSTNAME=immich_postgres
+      - DB_USERNAME=immich
+      - DB_PASSWORD=immich
+      - DB_DATABASE_NAME=immich
+      - REDIS_HOSTNAME=immich_redis
+    depends_on:
+      - immich_postgres
+      - immich_redis
+    networks:
+      - nas_network
+
+  immich_postgres:
+    image: postgres:14
+    container_name: immich_postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=immich
+      - POSTGRES_PASSWORD=immich
+      - POSTGRES_DB=immich
+    volumes:
+      - /mnt/storage/config/immich/postgres:/var/lib/postgresql/data
+    networks:
+      - nas_network
+
+  immich_redis:
+    image: redis:alpine
+    container_name: immich_redis
+    restart: unless-stopped
+    networks:
+      - nas_network
+
+networks:
+  nas_network:
+    driver: bridge

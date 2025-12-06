@@ -1,0 +1,6 @@
+hcloud
+python-dotenv==1.0.0
+Jinja2==3.1.2
+paramiko==3.3.1
+retrying==1.3.4
+pyyaml==6.0.1
